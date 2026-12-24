@@ -35,6 +35,7 @@ let package = Package(
                 .define("SQLITE_THREADSAFE", to: "1"),
                 .define("SQLITE_TEMP_STORE", to: "2"),
                 .define("SQLITE_ENABLE_FTS5", to: "1"),
+                .define("SQLITE_SECURE_DELETE", to: "1"),
                 .define("HAVE_USLEEP", to: "1"),
                 .define("SQLITE_DEFAULT_MEMSTATUS", to: "0"),
                 .define("SQLITE_OMIT_LOAD_EXTENSION", to: "1"),

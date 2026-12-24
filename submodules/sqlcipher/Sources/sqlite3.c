@@ -76745,6 +76745,11 @@ SQLITE_PRIVATE int sqlite3BtreeSecureDelete(Btree *p, int newFlag){
   sqlite3BtreeEnter(p);
   assert( BTS_OVERWRITE==BTS_SECURE_DELETE*2 );
   assert( BTS_FAST_SECURE==(BTS_OVERWRITE|BTS_SECURE_DELETE) );
+#ifdef SQLITE_SECURE_DELETE
+  /* LOCAL CHANGE (see ../CLAUDE.md, "Local changes"): secure delete cannot be
+  ** turned off. A request to change it succeeds and leaves it fully on. */
+  if( newFlag>=0 ) newFlag = 1;
+#endif
   if( newFlag>=0 ){
     p->pBt->btsFlags &= ~BTS_FAST_SECURE;
     p->pBt->btsFlags |= (u16)(BTS_SECURE_DELETE*newFlag);
@@ -252980,6 +252985,11 @@ static int sqlite3Fts5ConfigLoad(Fts5Config *pConfig, int iCookie){
   pConfig->nCrisisMerge = FTS5_DEFAULT_CRISISMERGE;
   pConfig->nHashSize = FTS5_DEFAULT_HASHSIZE;
   pConfig->nDeleteMerge = FTS5_DEFAULT_DELETE_AUTOMERGE;
+#ifdef SQLITE_SECURE_DELETE
+  /* LOCAL CHANGE (see ../CLAUDE.md, "Local changes"): the fts5 'secure-delete'
+  ** option is on unless the table's own configuration says otherwise. */
+  pConfig->bSecureDelete = 1;
+#endif
 
   zSql = sqlite3Fts5Mprintf(&rc, zSelect, pConfig->zDb, pConfig->zName);
   if( zSql ){

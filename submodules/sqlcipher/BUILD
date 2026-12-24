@@ -26,6 +26,9 @@ objc_library(
         "-DSQLITE_THREADSAFE=1",
         "-DSQLITE_TEMP_STORE=2",
         "-DSQLITE_ENABLE_FTS5",
+        # Deleted content is always zeroed; sqlite3.c is patched so nothing can turn
+        # this off (CLAUDE.md, "Local changes").
+        "-DSQLITE_SECURE_DELETE=1",
         "-DHAVE_USLEEP=1",
         "-DSQLITE_DEFAULT_MEMSTATUS=0",
         "-DSQLITE_OMIT_LOAD_EXTENSION",

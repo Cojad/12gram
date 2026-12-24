@@ -23,7 +23,7 @@ Non-obvious points:
 - **`sqlcipher.c` `#error`s** unless `SQLITE_EXTRA_INIT=sqlcipher_extra_init`,
   `SQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown`, `SQLITE_THREADSAFE` in {1,2} and `SQLITE_TEMP_STORE` in {2,3} are
   all defined. `BUILD` and `Package.swift` carry them; keep the two in sync.
-- **Keep the amalgamation pristine.** Don't hand-edit SQLite's `MIN`/`MAX` macros to quiet clang's
+- **Keep the amalgamation pristine** apart from the changes under "Local changes" below. Don't hand-edit SQLite's `MIN`/`MAX` macros to quiet clang's
   `-Wambiguous-macro` under `enable_modules`; `BUILD` passes `-Wno-ambiguous-macro` instead.
 - **Behaviour that touches `SqliteValueBox`:** `PRAGMA cipher_memory_security = OFF` is a no-op (memory security can
   only be turned on); `PRAGMA key` on a connection that has already decrypted a page is ignored with a log line, so
@@ -32,5 +32,19 @@ Non-obvious points:
   before `PRAGMA key`.
 - The `-W#warnings` suppression is for `"gethostuuid() is disabled."`, which the amalgamation emits on iOS. A
   `clang -fsyntax-only` pass with the `BUILD` defines is a 1-second smoke check.
+
+## Local changes (reapply after every upgrade)
+
+Deleted message text must not stay readable in the database file. Both changes in `sqlite3.c` are marked `LOCAL CHANGE`
+and are active only under `-DSQLITE_SECURE_DELETE=1`, which `BUILD` and `Package.swift` define:
+
+- `sqlite3BtreeSecureDelete` answers every request to change the setting by leaving it fully on. `SqliteValueBox` runs
+  `PRAGMA secure_delete=0` before most of its deletes; without this change that turns it off for the connection.
+- `sqlite3Fts5ConfigLoad` defaults the FTS5 `secure-delete` option to on (it is separate from the pragma and has no
+  compile-time switch). The first delete moves the index to FTS5 file format 5, which SQLite before 3.42 cannot read.
+
+An upgrade that drops them still builds and shows no error. Neither one empties the WAL (it holds old pages until
+`PRAGMA wal_checkpoint(TRUNCATE)`), and rebalancing can leave rare stale copies in a page's unallocated space, which
+only `VACUUM` removes.
 
 The recovery policy of the database it opens (`SqliteValueBox`'s self-heal) is in `submodules/Postbox/CLAUDE.md`.
