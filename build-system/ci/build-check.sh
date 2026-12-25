@@ -10,10 +10,20 @@ echo "== machine"
 sw_vers; xcodebuild -version; df -h .
 echo "cpu: $(sysctl -n hw.ncpu), memory: $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
 
-# Xcode ships without the Metal compiler and downloads it as a component; Codemagic's image does not have it.
-if ! xcrun metal --version; then
-    xcodebuild -downloadComponent MetalToolchain
-    xcrun metal --version
+# Xcode ships without the Metal compiler and downloads it as a component; Codemagic's image does not have it. There the
+# plain download ends well but Xcode still does not find the compiler: exporting the component and importing it does.
+have_metal() { xcrun -k; xcrun -sdk iphoneos metal --version; }
+if ! have_metal; then
+    xcodebuild -downloadComponent MetalToolchain | tail -1
+    if ! have_metal; then
+        METAL_EXPORT="$(mktemp -d)"
+        xcodebuild -deleteComponent MetalToolchain || true
+        xcodebuild -downloadComponent MetalToolchain -exportPath "$METAL_EXPORT" | tail -1
+        ls "$METAL_EXPORT"
+        xcodebuild -importComponent MetalToolchain -importPath "$(find "$METAL_EXPORT" -maxdepth 1 -name '*.exportedBundle' | head -1)"
+        rm -rf "$METAL_EXPORT"
+        have_metal || { xcodebuild -showComponent MetalToolchain; mount | grep -i metal; exit 1; }
+    fi
 fi
 
 echo "== submodules"
