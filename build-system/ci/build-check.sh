@@ -10,6 +10,12 @@ echo "== machine"
 sw_vers; xcodebuild -version; df -h .
 echo "cpu: $(sysctl -n hw.ncpu), memory: $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
 
+# Xcode ships without the Metal compiler and downloads it as a component; Codemagic's image does not have it.
+if ! xcrun metal --version; then
+    xcodebuild -downloadComponent MetalToolchain
+    xcrun metal --version
+fi
+
 echo "== submodules"
 git submodule init
 # .gitmodules names tgcalls as ../tgcalls.git, which in a fork points to a repository that does not exist.
