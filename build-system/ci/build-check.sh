@@ -25,14 +25,16 @@ git config submodule.submodules/TgVoipWebrtc/tgcalls.url https://github.com/Tele
 git submodule update --force --recursive --depth 1 --jobs 4
 
 echo "== build"
-python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+CODESIGNING_DIR="$(mktemp -d)/fake-codesigning"
+python3 build-system/ci/refresh-fake-profiles.py "$CODESIGNING_DIR"
+python3 build-system/Make/ImportCertificates.py --path "$CODESIGNING_DIR/certs"
 START=$(date +%s)
 STATUS=0
 python3 -u build-system/Make/Make.py \
     --cacheDir="$CACHE_DIR" \
     build \
     --configurationPath=build-system/appstore-configuration.json \
-    --codesigningInformationPath=build-system/fake-codesigning \
+    --codesigningInformationPath="$CODESIGNING_DIR" \
     --configuration="${BUILD_CONFIGURATION:-release_arm64}" \
     --buildNumber=100001 || STATUS=$?
 
