@@ -26,6 +26,12 @@ if ! have_metal; then
     fi
 fi
 
+# td's CMake uses ccache wherever it finds one, Homebrew's folder included, but runs it by name inside a bazel action whose
+# PATH does not hold that folder. Hidden only on a hosted machine, which is thrown away.
+if [ "${CI:-}" = true ] && command -v brew >/dev/null && [ -e "$(brew --prefix)/bin/ccache" ]; then
+    brew unlink ccache
+fi
+
 echo "== submodules"
 git submodule init
 # .gitmodules names tgcalls as ../tgcalls.git, which in a fork points to a repository that does not exist.
