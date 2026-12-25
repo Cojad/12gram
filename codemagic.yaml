@@ -1,0 +1,21 @@
+# Compiles the app on Codemagic to check that it builds (build-system/ci/build-check.sh). Started by hand: no events are
+# listed, so a push starts nothing. Fake signing, and only the log is kept.
+workflows:
+  build-check:
+    name: Build check
+    # The M2 is what the free personal minutes cover; mac_mini_m4 needs billing enabled.
+    instance_type: mac_mini_m2
+    # 120 is the most Codemagic allows.
+    max_build_duration: 120
+    environment:
+      xcode: 27.1
+    cache:
+      cache_paths:
+        - $HOME/bazel-disk-cache
+    scripts:
+      - name: Build
+        script: |
+          set -o pipefail
+          build-system/ci/build-check.sh "$HOME/bazel-disk-cache" 2>&1 | tee build-check.log
+    artifacts:
+      - build-check.log

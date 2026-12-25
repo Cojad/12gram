@@ -1,0 +1,35 @@
+#!/bin/bash
+# Compiles the app on a hosted Mac (GitHub Actions, Codemagic) to check that this checkout builds. It signs with the
+# repository's fake certificates, so the .ipa installs on no device; nothing here publishes it.
+# Usage: build-system/ci/build-check.sh <bazel disk cache directory>   (from the repository root)
+set -euo pipefail
+CACHE_DIR="${1:?usage: build-check.sh <bazel disk cache directory>}"
+mkdir -p "$CACHE_DIR"
+
+echo "== machine"
+sw_vers; xcodebuild -version; df -h .
+echo "cpu: $(sysctl -n hw.ncpu), memory: $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+
+echo "== submodules"
+git submodule init
+# .gitmodules names tgcalls as ../tgcalls.git, which in a fork points to a repository that does not exist.
+git config submodule.submodules/TgVoipWebrtc/tgcalls.url https://github.com/TelegramMessenger/tgcalls.git
+git submodule update --recursive --depth 1 --jobs 4
+
+echo "== build"
+python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+START=$(date +%s)
+STATUS=0
+python3 -u build-system/Make/Make.py \
+    --cacheDir="$CACHE_DIR" \
+    build \
+    --configurationPath=build-system/appstore-configuration.json \
+    --codesigningInformationPath=build-system/fake-codesigning \
+    --configuration="${BUILD_CONFIGURATION:-release_arm64}" \
+    --buildNumber=100001 || STATUS=$?
+
+echo "== result"
+echo "exit status: $STATUS, build time: $(( ($(date +%s) - START) / 60 )) minutes"
+ls -lhL bazel-bin/Telegram/Telegram.ipa || true
+du -sh "$CACHE_DIR"; df -h .
+exit $STATUS
