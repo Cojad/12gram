@@ -34,10 +34,8 @@ fi
 
 echo "== submodules"
 git submodule init
-# .gitmodules names tgcalls as ../tgcalls.git, which in a fork points to a repository that does not exist.
-git config submodule.submodules/TgVoipWebrtc/tgcalls.url https://github.com/TelegramMessenger/tgcalls.git
-# --force: Codemagic's own submodule clone stops at tgcalls and leaves some submodules cloned but not checked out, which
-# a plain update takes for up to date when their HEAD is the pinned commit.
+# --force: a clone of the submodules that stopped halfway leaves some of them cloned but not checked out, which a plain
+# update takes for up to date when their HEAD is the pinned commit.
 git submodule update --force --recursive --depth 1 --jobs 4
 
 echo "== build"
